@@ -1,16 +1,16 @@
 {
-  "asOf": "2027-01-02T20:00:30.912102+09:00",
+  "asOf": "2027-01-02T20:30:23.102063+09:00",
   "models": {
     "openai/gpt-oss-120b": {
-      "lastCall": "2027-01-02T20:00:00+09:00",
-      "state": "responded",
-      "responses": 61,
-      "passed": 22
-    },
-    "openai/gpt-oss-20b": {
-      "lastCall": "2027-01-02T20:00:00+09:00",
+      "lastCall": "2027-01-02T20:30:00+09:00",
       "state": "responded",
       "responses": 62,
+      "passed": 23
+    },
+    "openai/gpt-oss-20b": {
+      "lastCall": "2027-01-02T20:30:00+09:00",
+      "state": "responded",
+      "responses": 63,
       "passed": 16
     },
     "qwen/qwen3.8-27b": {
@@ -26,9 +26,9 @@
       "passed": 0
     },
     "nvidia/nemotron-3-ultra-550b-a55b:free": {
-      "lastCall": "2027-01-02T17:30:00+09:00",
+      "lastCall": "2027-01-02T20:30:00+09:00",
       "state": "responded",
-      "responses": 4,
+      "responses": 5,
       "passed": 0
     },
     "google/gemma-4-31b-it:free": {
