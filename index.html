@@ -604,8 +604,8 @@ function drawHealth(){
   const last=live?.last || health(Date.now()).last, at=roster.asOf, d=live?.doing;
   const results=Object.values(roster.models).map(v=>v.lastResult).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)), made=results.at(-1);
   const fresh=recentAt(at,90)&&(!Object.values(roster.models).some(v=>v.lastResult!==undefined)||recentAt(made,180));
-  $('status').textContent=at ? (!recentAt(at,90)?'당번 기록 갱신 지연':fresh?'마지막 결과 '+ago(made||at):'3시간 동안 새 결과 없음') : '공개 회의 기록';
-  const msg=[made?'확인된 마지막 결과 '+kst(made):'',at?'당번 집계 '+kst(at):'', last?'회의 기록 '+kst(last):''];
+  $('status').textContent=at ? (!recentAt(at,90)?'갱신 멈춤':fresh?'마지막 결과 '+ago(made||at):'3시간 동안 새 결과 없음') : '공개 회의 기록';
+  const msg=[made?'확인된 마지막 결과 '+kst(made):'',at?'마지막 갱신 '+kst(at):'', last?'회의 기록 '+kst(last):''];
   if(d?.text && recentAt(d.at,20))msg.push('최근 작업 · '+d.text);
   $('when').textContent=msg.filter(Boolean).join('  /  ');
   $('dot').className='dot '+(fresh?'live':'warn');
@@ -996,10 +996,33 @@ const EMPTY = /인수인계|이어받|^안녕/;
 const sentence = s => { const t = String(s||'').replace(/\s+/g,' ').trim(); return (t.match(/^.*?[.?!。](?=\s|$)/)||[t])[0] };
 const remarks = k => said.filter(m=>m.who===k && m.ok===true && !m.hidden && m.summary && !EMPTY.test(m.summary));
 // 홈의 '지금' 카드: 실험 질문, 진행, 오류, 마지막 결과 시각, 회의 한 줄, 읽는 논문. live.json 에 있는 값만
+let workSnapshot=null;
+async function pullWork(){
+  try{
+    const res=await fetch('work.json?v='+Math.floor(Date.now()/300000),{cache:'no-store'});
+    const w=res.ok&&await res.json(), n=v=>Number.isSafeInteger(v)&&v>=0;
+    if(w&&/^\d{4}-\d\d-\d\d$/.test(w.day)&&Date.parse(w.lastRun)<=Date.now()+60000&&n(w.results)&&n(w.geminiDone)&&n(w.geminiTotal)&&w.geminiDone<=w.geminiTotal&&
+      (w.lastResult===null||(Date.parse(w.lastResult)<=Date.now()&&typeof w.lastBy==='string'&&validId(w.lastBy))))workSnapshot=w;
+  }catch{}
+  nowCard();
+}
+if(location.protocol.startsWith('http')&&!window.claude){pullWork();setInterval(pullWork,300000)}
 function nowCard(){
-  const c = live?.computing, m = said.filter(m=>m.ok===true && m.who!=='system' && m.who!=='me' && WHO[m.who] && m.summary).pop();
+  const c = recentAt(live?.computing?.at,10) ? live.computing : null, m = said.filter(m=>m.ok===true && m.who!=='system' && m.who!=='me' && WHO[m.who] && m.summary).pop();
   const resolved=c && (D.running||[]).some(x=>x.analyzed && x.title===c.q && Date.parse(D.built)>Date.parse(c.at));
-  if((!c || resolved || !recentAt(c.at,10)) && roster.asOf){
+  if(!c && workSnapshot){
+    const w=workSnapshot, panel=el('button','work'), today=new Date(Date.now()+324e5).toISOString().slice(0,10)===w.day; panel.type='button';
+    panel.addEventListener('click',()=>show('people'));
+    panel.append(el('b','',(today?'오늘':w.day.slice(5).split('-').map(Number).join('월 ')+'일')+' 확인된 결과 '+w.results+'건'),
+      el('small','',w.lastResult?'마지막 '+kst(w.lastResult)+' · '+(WHO[modelKey(w.lastBy)]||w.lastBy.split('/').pop()):'아직 없음'));
+    if(w.geminiTotal){
+      const bar=el('progress',''); bar.max=w.geminiTotal; bar.value=w.geminiDone; bar.setAttribute('aria-label','Gemini 시험 진도');
+      panel.append(el('small','',(w.geminiDone<w.geminiTotal?'Gemini 시험 진행 중 · ':'Gemini 시험 답 모으기 끝 · ')+w.geminiDone.toLocaleString()+' / '+w.geminiTotal.toLocaleString()+'개 답'),bar);
+    }
+    panel.append(el('small','',!recentAt(w.lastRun,90)?'마지막 회차 '+kst(w.lastRun)+' 뒤로 갱신이 멈춤':w.topicSearch?'새 연구 주제 찾는 중':'공개 논문 읽는 중'),el('span','open','모델별 기록 보기 ›'));
+    $('nowrun').replaceChildren(panel);return;
+  }
+  if((!c || resolved) && roster.asOf){
     const panel=el('button','work'); panel.type='button';
     panel.addEventListener('click',()=>show('people'));
     const models=Object.values(roster.models);
