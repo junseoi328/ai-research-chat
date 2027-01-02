@@ -877,6 +877,13 @@ function noTopic(){ const b = el('button','topic', el('h3','','아직 정해진 
 $('now').append(...(going.length ? going.map(i=>{ const t = D.topics[i.name]||{};
   return el('div','topic', el('h3','',title(i.name)), pairs2(FIELDS.map(([l,k])=>[l,t[k]]))) })
   : D.question && D.question!=='없음' ? [el('div','topic', el('h3','',D.question))] : [noTopic()]));
+// 지금 살펴보는 후보(live.json 의 topic). 심사를 통과하기 전에는 늘 '후보 (심사 전)'
+function topicCard(t){ if(!t?.question) return;
+  $('now').replaceChildren(el('div','topic', el('p','note',`${t.status} · ${kst(t.at)} 기준`), el('h3','',t.question),
+    pairs2([['지금 단계',t.stage],['어디에 쓰나',t.useful],...(t.numbers||[]).map(([n,w])=>[n,w]),['가장 큰 약점',t.weak],['다음 할 일',t.next]])));
+  document.querySelectorAll('.newdrop').forEach(n=>n.remove());
+  if(t.dropped?.length){ $('topics').prepend(el('h2','day newdrop','최근 제외한 후보'), el('div','list newdrop',...t.dropped.map(d=>item({title:d.q, sub:d.why, state:'폐기', detail:()=>[chip('폐기'), el('h3','headline',d.q), el('p','note',kst(d.at)), el('p','lead','왜 버렸나: '+d.why)]}))));
+    $('n-topics').textContent = dead.length+wait.length+t.dropped.length; } }
 // 버린 주제와 그 실험은 지우지 않고 기록에 접어 둔다
 const gone = D.labs.filter(x=>x.verdict==='폐기');
 $('topics').append(...(wait.length?[el('h2','day','보류'), grid(wait)]:[]), ...(dead.length?[el('h2','day','검토 후 제외'), grid(dead)]:[]),
@@ -1050,7 +1057,7 @@ function nowCard(){
   $('nowrun').replaceChildren(card);
 }
 function flow(){
-  records(live?.records); sim(); nowCard(); if(live && "candidate" in live) cand(live.candidate);
+  records(live?.records); sim(); nowCard(); if(live && "candidate" in live) cand(live.candidate); topicCard(live?.topic);
   drawRoster();
 
 
