@@ -1,10 +1,10 @@
 {
   "day": "2027-01-02",
-  "lastRun": "2027-01-02T12:17:00+09:00",
-  "results": 30,
-  "lastResult": "2027-01-02T12:17:00+09:00",
-  "lastBy": "openai/gpt-oss-120b",
-  "geminiDone": 140,
+  "lastRun": "2027-01-02T12:27:00+09:00",
+  "results": 32,
+  "lastResult": "2027-01-02T12:27:00+09:00",
+  "lastBy": "gemini-3.1-flash-lite",
+  "geminiDone": 180,
   "geminiTotal": 1582,
   "topicSearch": true
 }
