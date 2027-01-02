@@ -397,7 +397,7 @@ button.work,button.topic{display:block;width:100%;text-align:left;font:inherit;c
 <div class="hero"><div class="status"><span class="dot" id="dot"></span><span id="status"></span></div><p class="note" id="when"></p>
 <div class="cand" hidden></div><div id="nowrun"></div><section class="work" id="gpuBoard" aria-label="GPU 실험 현황" style="margin:12px 0">
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><strong>GPU 실험</strong><span id="gpuPhase" style="font-size:13px;color:var(--sub)">상태 미확인</span></div>
-<progress id="gpuBar" hidden aria-label="검증 완료 문항"></progress>
+<progress id="gpuBar" hidden aria-label="결과 수집 문항"></progress>
 <small id="gpuCount" hidden></small><small id="gpuTime">공개된 GPU 기록이 없습니다. 문헌 검토와 별도로 집계합니다.</small>
 </section><section id="sim" hidden></section>
 <ol class="steps" id="steps" aria-label="연구 단계"></ol><p class="note" id="phase"></p>
@@ -606,14 +606,13 @@ function recentAt(t,minutes){
 }
 function drawHealth(){
   const last=live?.last || health(Date.now()).last, at=roster.asOf, d=live?.doing;
-  const results=Object.values(roster.models).map(v=>v.lastResult).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)), made=results.at(-1);
-  const fresh=recentAt(at,90)&&(!Object.values(roster.models).some(v=>v.lastResult!==undefined)||recentAt(made,180));
-  $('status').textContent=at ? (!recentAt(at,90)?'갱신 멈춤':fresh?'마지막 결과 '+ago(made||at):'3시간 동안 새 결과 없음') : '공개 회의 기록';
-  const msg=[made?'확인된 마지막 결과 '+kst(made):'',at?'마지막 갱신 '+kst(at):'', last?'회의 기록 '+kst(last):''];
+  const fresh=recentAt(at,90);
+  $('status').textContent=at ? (fresh?'AI 활동 집계 '+ago(at):'AI 활동 집계 지연') : '공개 회의 기록';
+  const msg=[at?'당번 집계 '+kst(at):'',last?'회의 기록 '+kst(last):''];
   if(d?.text && recentAt(d.at,20))msg.push('최근 작업 · '+d.text);
   $('when').textContent=msg.filter(Boolean).join('  /  ');
   $('dot').className='dot '+(fresh?'live':'warn');
-  $('facts').replaceChildren(el('p','note','AI가 답한 것이 아니라 다른 AI의 확인까지 통과한 결과가 나왔을 때만 새 결과로 표시합니다.'));
+  $('facts').replaceChildren(el('p','note','집계 시각은 당번 기록을 갱신한 때입니다. 연구 성과는 아래 교차검증 통과 건수와 GPU 수집 현황에서 확인하세요.'));
 }
 drawHealth(); setInterval(drawHealth,60000);
 const ROLE = {gptoss:['반례와 검토','Codex와 다른 공개 모델로 의견을 냅니다.'], qwen:['반례와 검토','다른 계열 모델로 의견을 냅니다.'], claude:['책임 연구원','회의를 이끌고 마지막 판정을 내립니다.'], gemini:['이론과 반례','주장의 빈틈과 반례를 찾습니다.'], glm:['선행연구','이미 나온 연구인지 확인합니다.'], nemotron:['실험 통계','표본과 통계가 맞는지 따집니다.'], codex:['코드 심사','실험 코드의 오류를 지적합니다.']};
@@ -741,12 +740,12 @@ function drawGpu(){
   const v=gpuSnapshot;
   if(!v)return;
   const stale=!recentAt(v.checked,90);
-  $('gpuPhase').textContent=stale?'최근 상태 미확인':gpuPhases[v.phase];
+  $('gpuPhase').textContent=v.phase==='ready_for_analysis'?'수집 완료 · 분석 가능':stale?'최근 상태 미확인':gpuPhases[v.phase];
   const bar=$('gpuBar');
   bar.max=v.total;bar.value=v.done;bar.hidden=false;
   $('gpuCount').hidden=false;
-  $('gpuCount').textContent='검증 완료 '+v.done+' / '+v.total+'문항';
-  $('gpuTime').textContent='마지막 확인 '+kst(v.checked)+(stale?' · 이전 기록입니다.':'');
+  $('gpuCount').textContent='결과 수집 '+v.done+' / '+v.total+'문항';
+  $('gpuTime').textContent='마지막 확인 '+kst(v.checked)+(stale?' · 이전 기록입니다.':'')+(v.phase==='ready_for_analysis'?' · 논문 검증은 별도입니다.':'');
 }
 async function pullGpu(){
   try{
@@ -754,9 +753,9 @@ async function pullGpu(){
     if(!res.ok)return;
     const v=await res.json();
     if(!v||Object.keys(v).sort().join()!=='checked,done,phase,total'||typeof v.phase!=='string'||!Object.hasOwn(gpuPhases,v.phase)||
-       !Number.isSafeInteger(v.total)||v.total<=0||!Number.isSafeInteger(v.done)||v.done<0||v.done>v.total||
+       !Number.isSafeInteger(v.total)||v.total!==103||!Number.isSafeInteger(v.done)||v.done<72||v.done>v.total||
        (v.phase==='ready_for_analysis')!==(v.done===v.total)||typeof v.checked!=='string'||!/(Z|[+-]\d\d:\d\d)$/.test(v.checked)||
-       !(Date.parse(v.checked)<=Date.now())||(gpuSnapshot&&Date.parse(v.checked)<=Date.parse(gpuSnapshot.checked)))return;
+       !(Date.parse(v.checked)<=Date.now())||(gpuSnapshot&&(v.done<gpuSnapshot.done||Date.parse(v.checked)<=Date.parse(gpuSnapshot.checked))))return;
     gpuSnapshot=v;
   }catch{}finally{drawGpu()}
 }
