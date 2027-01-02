@@ -1,6 +1,6 @@
 {
-  "checked": "2027-01-02T10:30:11+09:00",
+  "phase": "review",
+  "checked": "2027-01-02T10:50:01+09:00",
   "done": 72,
-  "total": 103,
-  "phase": "awaiting"
+  "total": 103
 }
