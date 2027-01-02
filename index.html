@@ -381,6 +381,9 @@ button.work,button.topic{display:block;width:100%;text-align:left;font:inherit;c
 .face.gemma31{background:#e5f2ff}.face.supervl{background:#edf6e2}
 #crew summary{flex-wrap:wrap;padding-block:5px}#crew em{flex:1 1 110px}
 @media(max-width:480px){#people .item,#team .item{gap:7px}#people .item b,#team .item b{font-size:14px}#crew summary{gap:4px}#crew .face{width:24px;height:24px}#crew li{flex-wrap:wrap}}
+#stale{margin:20px 24px;padding:14px 18px;border-radius:14px;background:#fff4e0;color:#7a4b00;font-weight:600}#stale[hidden]{display:none}
+/* 첫 기록을 받기 전에는 옛 기록을 지금 것처럼 보이지 않는다 */
+.waiting :is(#tab-lab,#tab-people,#tab-chat),.waiting #side-state{display:none!important}
 </style>
 </head>
 <body>
@@ -389,6 +392,7 @@ button.work,button.topic{display:block;width:100%;text-align:left;font:inherit;c
 <nav aria-label="구역"><button type="button" data-tab="lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/></svg><span>실험실</span></button><button type="button" data-tab="people"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.700-6 6-6s6 2.500 6 6M16 5.500a3 3 0 0 1 0 5.500M17.500 14.500c2.200.700 3.500 2.700 3.500 5.500"/></svg><span>연구원</span></button><button type="button" data-tab="papers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 17v-4M12 17V9M16 17v-6"/></svg><span>논문</span></button><button type="button" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>회의실</span></button><button type="button" data-tab="past"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.500"/></svg><span>기록</span></button></nav>
 <aside class="side"><div id="side-state"></div><p class="note">함께하는 AI</p><div id="side-ais"></div></aside>
 <main>
+<p id="stale" role="status" hidden></p>
 <section id="tab-lab" aria-label="실험실" hidden><div class="page"><div class="col">
 <div class="hero"><div class="status"><span class="dot" id="dot"></span><span id="status"></span></div><p class="note" id="when"></p>
 <div class="cand" hidden></div><div id="nowrun"></div><section class="work" id="gpuBoard" aria-label="GPU 실험 현황" style="margin:12px 0">
@@ -1238,19 +1242,25 @@ function crew(){
   if(!on.length) $('crew').querySelector('ul').prepend(el('li','next', calc || now || (live?.last ? `회의 기록 ${ago(live.last)}` : '지금 호출 없음')));
   $('typing').replaceChildren(...on.filter(r=>/답|발언|회의|심사|검토|쓰/.test(r.short)).map(r=>{ const d = el('div','msg typing', face(r), el('span','dots', el('i',''), el('i',''), el('i',''))); d.setAttribute('aria-label',`${WHO[r.k]} 입력 중`); return d }));
 }
-// 1분 안에 반영되는 live 가지를 먼저 읽고, 막히면(시간당 60번 제한) 사이트에 있는 파일
-const FEEDS = ['https://api.github.com/repos/junseoi328/ai-research-chat/contents/live.json?ref=live', 'https://raw.githubusercontent.com/junseoi328/ai-research-chat/live/live.json', 'live.json?t='];
+// 1분 안에 반영되는 live 가지를 먼저 읽고, 막히면(시간당 60번 제한) 같은 가지의 다른 주소. 둘 다 안 되면 마지막으로 받은 기록(LAST)만 시각과 함께 보인다
+const FEEDS = ['https://api.github.com/repos/junseoi328/ai-research-chat/contents/live.json?ref=live', 'https://raw.githubusercontent.com/junseoi328/ai-research-chat/live/live.json'];
 async function feed(){
   for(const u of FEEDS){
     try{
-      const r = await fetch(u.startsWith('live') ? u+Date.now() : u, {cache:'no-cache', headers: u.startsWith('http') ? {Accept:'application/vnd.github.raw+json'} : {}});
+      const r = await fetch(u, {cache:'no-cache', headers:{Accept:'application/vnd.github.raw+json'}, signal:AbortSignal.timeout(15000)});
       if(r.ok) return await r.json();
     }catch(e){}
   }
 }
+const LAST = 'lastLive';
+function stale(t){ $('stale').hidden = !t; $('stale').textContent = t||''; document.body.classList.toggle('waiting', !live); }
 async function pull(){
+  const got = await feed();
+  if(got?.messages){ try{ localStorage.setItem(LAST, JSON.stringify(got)) }catch{} take(got); stale() }
+  else{ take(); stale('최신 기록을 불러오지 못했어요. ' + (live ? `아래는 ${kst(live.updated)}에 올라온 기록이에요.` : '잠시 뒤 저절로 다시 시도해요.')) }
+}
+function take(got){
   try{
-    const got = await feed();
     if(got && !(live && got.updated < live.updated)){
       live = got; refreshRoster(live.roster); normalizeRows(live.messages); normalizeRows(live.busy);
       const next = JSON.stringify([live.messages, live.comments]);
@@ -1277,7 +1287,8 @@ const fit = ()=>{ if(!vv) return; const r = document.documentElement.style; r.se
 vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
 document.addEventListener('focusin', e=>{ if(field(e.target) && matchMedia('(max-width:899px)').matches){ fit(); document.body.classList.add('typing') } });
 document.addEventListener('focusout', ()=> setTimeout(()=>{ if(!field(document.activeElement) && !document.activeElement?.closest?.('#pub,#say')) document.body.classList.remove('typing') }, 100));
-if(location.protocol.startsWith('http') && !window.claude){ pullRoster(); setInterval(pullRoster,300000); pull(); setInterval(pull, 75e3)  // 75초: 시간당 48번
+if(location.protocol.startsWith('http') && !window.claude){ { let old; try{ old = JSON.parse(localStorage.getItem(LAST)) }catch{} if(old?.messages) take(old); stale('최신 기록을 불러오는 중이에요.' + (live ? ` 아래는 ${kst(live.updated)}에 올라온 기록이에요.` : '')) }
+  pullRoster(); setInterval(pullRoster,300000); pull(); setInterval(pull, 75e3)  // 75초: 시간당 48번
   // 폰은 화면을 끄면 타이머가 멈춘다. 다시 보면 바로 읽는다
   // 화면 자체가 새로 게시됐으면, 다시 볼 때 새 화면을 받는다(버전마다 5분에 한 번만 시도)
   document.addEventListener('visibilitychange', async ()=>{ if(document.hidden) return; pullRoster(); await pull();
