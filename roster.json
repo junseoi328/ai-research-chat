@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-02T12:27:26.574285+09:00",
+  "asOf": "2027-01-02T12:30:23.032315+09:00",
   "models": {
     "openai/gpt-oss-120b": {
       "lastCall": "2027-01-02T12:27:00+09:00",
@@ -23,7 +23,7 @@
       "lastResult": "2027-01-02T06:30:00+09:00"
     },
     "@cf/google/gemma-4-26b-a4b-it": {
-      "lastCall": "2027-01-02T12:27:00+09:00",
+      "lastCall": "2027-01-02T12:30:00+09:00",
       "state": "failed",
       "responses": 0,
       "passed": 0,
@@ -44,9 +44,9 @@
       "lastResult": null
     },
     "gemini-3.5-flash-lite": {
-      "lastCall": "2027-01-02T12:27:00+09:00",
+      "lastCall": "2027-01-02T12:30:00+09:00",
       "state": "responded",
-      "responses": 4,
+      "responses": 5,
       "passed": 0,
       "lastResult": null
     },
@@ -65,7 +65,7 @@
       "lastResult": null
     },
     "google/gemma-4-31b-it:free": {
-      "lastCall": "2027-01-02T09:30:00+09:00",
+      "lastCall": "2027-01-02T12:30:00+09:00",
       "state": "failed",
       "responses": 0,
       "passed": 0,
