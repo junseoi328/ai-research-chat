@@ -602,18 +602,19 @@ function recentAt(t,minutes){
 }
 function drawHealth(){
   const last=live?.last || health(Date.now()).last, at=roster.asOf, d=live?.doing;
-  const fresh=recentAt(at,90);
-  $('status').textContent=at ? (fresh?'당번 집계 '+ago(at):'당번 기록 갱신 지연') : '공개 회의 기록';
-  const msg=[at?'당번 집계 '+kst(at):'', last?'회의 기록 '+kst(last):''];
+  const results=Object.values(roster.models).map(v=>v.lastResult).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)), made=results.at(-1);
+  const fresh=recentAt(at,90)&&(!Object.values(roster.models).some(v=>v.lastResult!==undefined)||recentAt(made,180));
+  $('status').textContent=at ? (!recentAt(at,90)?'당번 기록 갱신 지연':fresh?'마지막 결과 '+ago(made||at):'3시간 동안 새 결과 없음') : '공개 회의 기록';
+  const msg=[made?'확인된 마지막 결과 '+kst(made):'',at?'당번 집계 '+kst(at):'', last?'회의 기록 '+kst(last):''];
   if(d?.text && recentAt(d.at,20))msg.push('최근 작업 · '+d.text);
   $('when').textContent=msg.filter(Boolean).join('  /  ');
   $('dot').className='dot '+(fresh?'live':'warn');
-  $('facts').replaceChildren(el('p','note','당번 집계와 실험 진행은 별도로 확인합니다.'));
+  $('facts').replaceChildren(el('p','note','AI가 답한 것이 아니라 다른 AI의 확인까지 통과한 결과가 나왔을 때만 새 결과로 표시합니다.'));
 }
 drawHealth(); setInterval(drawHealth,60000);
 const ROLE = {gptoss:['반례와 검토','Codex와 다른 공개 모델로 의견을 냅니다.'], qwen:['반례와 검토','다른 계열 모델로 의견을 냅니다.'], claude:['책임 연구원','회의를 이끌고 마지막 판정을 내립니다.'], gemini:['이론과 반례','주장의 빈틈과 반례를 찾습니다.'], glm:['선행연구','이미 나온 연구인지 확인합니다.'], nemotron:['실험 통계','표본과 통계가 맞는지 따집니다.'], codex:['코드 심사','실험 코드의 오류를 지적합니다.']};
 // 목록 한 줄: 굵은 제목, 회색 결론 한 줄, 상태. 누르면 상세 화면
-const STATE = {'최근 실패':'hold','갱신 지연':'hold','실험 기록 지연':'hold','연구 중':'run','응답 실패':'hold','호출 대기':'hold','배정 대기':'run','응답 기록':'good','한도 제한':'hold','실험 중':'run','계산 끝':'good','멈춤':'hold','진행 중':'run','분석 완료':'good','폐기':'drop','폐기·보류':'hold','보류':'hold','유망':'good','버림':'drop','성과 없음':'drop'};
+const STATE = {'최근 실패':'hold','갱신 지연':'hold','실험 기록 지연':'hold','연구 중':'run','응답 실패':'hold','호출 대기':'hold','배정 대기':'run','응답 기록':'good','새 결과':'good','결과 없음':'hold','한도 제한':'hold','실험 중':'run','계산 끝':'good','멈춤':'hold','진행 중':'run','분석 완료':'good','폐기':'drop','폐기·보류':'hold','보류':'hold','유망':'good','버림':'drop','성과 없음':'drop'};
 // 모든 화면의 공통 틀: 상태, 짧은 결론, 큰 숫자 3개까지, 어디까지 했는지
 const EXCLUDED = ['버림','폐기'];
 const chip = s => el('span','state '+(STATE[s]||''), EXCLUDED.includes(s)?'검토 후 제외':s||'');
@@ -671,7 +672,7 @@ function statusFor(k){
     if(!recentAt(roster.asOf,90))return '갱신 지연';
     if(!v.lastCall)return '배정 대기';
     if(!recentAt(v.lastCall,90))return '이전 기록';
-    return v.state==='failed'?'최근 실패':v.state==='responded'?'응답 기록':'배정 대기';
+    return v.state==='failed'?'최근 실패':v.state==='responded'?(v.lastResult===undefined?'응답 기록':recentAt(v.lastResult,180)?'새 결과':'결과 없음'):'배정 대기';
   }
   const last=said.filter(m=>modelKey(m.who)===k && typeof m.ok==='boolean').at(-1);
   if(!last)return '기록 없음';
@@ -705,7 +706,7 @@ function drawRoster(){
   $('count').textContent='등록 AI '+count+'명';
   $('rosterTitle').textContent='등록 연구원 '+count+'명';
   $('rosterNote').textContent=roster.asOf?'당번 집계 '+kst(roster.asOf)+' 기준 · 응답 중 교차검증 통과 비율입니다. 90분이 지난 호출은 이전 기록으로 분류합니다.':'공개된 활동 기록을 표시합니다. 교차검증 결과가 없으면 미확인으로 표시합니다.';
-  const duet=()=>person(null,'Claude Duet','총괄 교수 (AI)','매일 12:30에 연구를 검토합니다.',[el('p','','교수 브리핑 담당 · 당번 통계 제외')]);
+  const duet=()=>person(null,'Claude Duet','총괄 교수 (AI)','매일 12:30 점검 예약 · 실행 여부는 이 화면에서 확인할 수 없습니다.',[el('p','','교수 브리핑 담당 · 당번 통계 제외')]);
   for(const id of ['people','team']){
     const box=$(id), active=box.contains(document.activeElement)?[...box.children].indexOf(document.activeElement):-1;
     box.replaceChildren(duet(),...names.map(personCard));
@@ -719,7 +720,7 @@ function refreshRoster(next){
   const entries=Object.entries(next.models||{});
   if(!entries.length || entries.length>40 || !entries.every(([id,v])=>
     (validId(id)||aliases.has(id)) && v && ['failed','responded','waiting'].includes(v.state) &&
-    (v.lastCall===null || Date.parse(v.lastCall)<=Date.parse(next.asOf)) &&
+    (v.lastCall===null || Date.parse(v.lastCall)<=Date.parse(next.asOf)) && (v.lastResult==null || Date.parse(v.lastResult)<=Date.parse(next.asOf)) &&
     Number.isSafeInteger(v.passed)&&Number.isSafeInteger(v.responses)&&v.passed>=0&&v.passed<=v.responses))return;
   roster=next;
 }
