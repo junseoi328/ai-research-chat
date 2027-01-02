@@ -391,7 +391,11 @@ button.work,button.topic{display:block;width:100%;text-align:left;font:inherit;c
 <main>
 <section id="tab-lab" aria-label="실험실" hidden><div class="page"><div class="col">
 <div class="hero"><div class="status"><span class="dot" id="dot"></span><span id="status"></span></div><p class="note" id="when"></p>
-<div class="cand" hidden></div><div id="nowrun"></div><section id="sim" hidden></section>
+<div class="cand" hidden></div><div id="nowrun"></div><section class="work" id="gpuBoard" aria-label="GPU 실험 현황" style="margin:12px 0">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><strong>GPU 실험</strong><span id="gpuPhase" style="font-size:13px;color:var(--sub)">상태 미확인</span></div>
+<progress id="gpuBar" hidden aria-label="검증 완료 문항"></progress>
+<small id="gpuCount" hidden></small><small id="gpuTime">공개된 GPU 기록이 없습니다. 문헌 검토와 별도로 집계합니다.</small>
+</section><section id="sim" hidden></section>
 <ol class="steps" id="steps" aria-label="연구 단계"></ol><p class="note" id="phase"></p>
 <div id="last"></div>
 <h2 class="eyebrow">지금 연구 주제</h2><div id="now"></div>
@@ -697,6 +701,32 @@ function refreshRoster(next){
     Number.isSafeInteger(v.passed)&&Number.isSafeInteger(v.responses)&&v.passed>=0&&v.passed<=v.responses))return;
   roster=next;
 }
+let gpuSnapshot=null;
+const gpuPhases={awaiting:'결과 확인 대기',pending:'실행 대기 또는 진행 중',submitted:'제출 확인',reserve:'GPU 시간 확보 대기',budget_cap:'추가 실행 한도 도달',ready_for_analysis:'전체 결과 수집 완료',review:'검토 필요'};
+function drawGpu(){
+  const v=gpuSnapshot;
+  if(!v)return;
+  const stale=!recentAt(v.checked,90);
+  $('gpuPhase').textContent=stale?'최근 상태 미확인':gpuPhases[v.phase];
+  const bar=$('gpuBar');
+  bar.max=v.total;bar.value=v.done;bar.hidden=false;
+  $('gpuCount').hidden=false;
+  $('gpuCount').textContent='검증 완료 '+v.done+' / '+v.total+'문항';
+  $('gpuTime').textContent='마지막 확인 '+kst(v.checked)+(stale?' · 이전 기록입니다.':'');
+}
+async function pullGpu(){
+  try{
+    const res=await fetch('gpu.json?v='+Math.floor(Date.now()/300000),{cache:'no-store'});
+    if(!res.ok)return;
+    const v=await res.json();
+    if(!v||Object.keys(v).sort().join()!=='checked,done,phase,total'||typeof v.phase!=='string'||!Object.hasOwn(gpuPhases,v.phase)||
+       !Number.isSafeInteger(v.total)||v.total<=0||!Number.isSafeInteger(v.done)||v.done<0||v.done>v.total||
+       (v.phase==='ready_for_analysis')!==(v.done===v.total)||typeof v.checked!=='string'||!/(Z|[+-]\d\d:\d\d)$/.test(v.checked)||
+       !(Date.parse(v.checked)<=Date.now())||(gpuSnapshot&&Date.parse(v.checked)<=Date.parse(gpuSnapshot.checked)))return;
+    gpuSnapshot=v;
+  }catch{}finally{drawGpu()}
+}
+if(location.protocol.startsWith('http')&&!window.claude){pullGpu();setInterval(pullGpu,300000);setInterval(drawGpu,60000)}
 async function pullRoster(){
   try{
     const response=await fetch('roster.json?v='+Math.floor(Date.now()/300000),{cache:'no-store'});
