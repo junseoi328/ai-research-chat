@@ -1,22 +1,22 @@
 {
-  "asOf": "2027-01-02T17:30:24.913468+09:00",
+  "asOf": "2027-01-02T18:00:49.983275+09:00",
   "models": {
     "openai/gpt-oss-120b": {
-      "lastCall": "2027-01-02T17:30:00+09:00",
+      "lastCall": "2027-01-02T18:00:00+09:00",
       "state": "responded",
-      "responses": 56,
+      "responses": 57,
       "passed": 22
     },
     "openai/gpt-oss-20b": {
-      "lastCall": "2027-01-02T17:30:00+09:00",
+      "lastCall": "2027-01-02T18:00:00+09:00",
       "state": "responded",
-      "responses": 57,
-      "passed": 15
+      "responses": 58,
+      "passed": 16
     },
     "qwen/qwen3.8-27b": {
-      "lastCall": "2027-01-02T17:30:00+09:00",
+      "lastCall": "2027-01-02T18:00:00+09:00",
       "state": "responded",
-      "responses": 49,
+      "responses": 50,
       "passed": 10
     },
     "z-ai/glm-5.3:free": {
