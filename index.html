@@ -1259,6 +1259,7 @@ async function pull(){
         const from = Math.min(...live.messages.map(m=>Date.parse(m.time)));
         said.splice(0, said.length, ...said.filter(m=>Date.parse(m.time)<from), ...live.messages);
         said.sort((a,b)=>new Date(a.time)-new Date(b.time));
+        syncNames();
         mine = (live.comments||[]).map(o=>({who:'me', ok:true, time:o.at, text:o.text, readAt:o.readAt, reply:o.reply}));
         const c = $('chat'); follow = !c.clientHeight || c.scrollHeight-c.scrollTop-c.clientHeight < 80; chat(); follow = true; withIssued();
       }
