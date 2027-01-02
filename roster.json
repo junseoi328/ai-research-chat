@@ -1,38 +1,45 @@
 {
-  "asOf": "2027-01-02T12:04:26.278898+09:00",
+  "asOf": "2027-01-02T12:17:20.119094+09:00",
   "models": {
     "openai/gpt-oss-120b": {
-      "lastCall": "2027-01-02T12:04:00+09:00",
+      "lastCall": "2027-01-02T12:17:00+09:00",
       "state": "responded",
-      "responses": 43,
-      "passed": 17,
-      "lastResult": "2027-01-02T12:04:00+09:00"
+      "responses": 45,
+      "passed": 19,
+      "lastResult": "2027-01-02T12:17:00+09:00"
     },
     "openai/gpt-oss-20b": {
-      "lastCall": "2027-01-02T12:04:00+09:00",
+      "lastCall": "2027-01-02T12:17:00+09:00",
       "state": "responded",
-      "responses": 47,
+      "responses": 49,
       "passed": 13,
       "lastResult": "2027-01-02T10:00:00+09:00"
     },
     "qwen/qwen3.8-27b": {
-      "lastCall": "2027-01-02T12:04:00+09:00",
-      "state": "responded",
-      "responses": 41,
+      "lastCall": "2027-01-02T12:17:00+09:00",
+      "state": "failed",
+      "responses": 42,
       "passed": 10,
       "lastResult": "2027-01-02T06:30:00+09:00"
     },
     "gemini-3.1-flash-lite": {
-      "lastCall": "2027-01-02T12:04:00+09:00",
+      "lastCall": "2027-01-02T12:17:00+09:00",
       "state": "responded",
-      "responses": 2,
-      "passed": 0,
-      "lastResult": null
+      "responses": 4,
+      "passed": 1,
+      "lastResult": "2027-01-02T12:10:00+09:00"
     },
     "gemini-3.8-flash": {
       "lastCall": "2027-01-02T12:00:00+09:00",
       "state": "failed",
       "responses": 1,
+      "passed": 0,
+      "lastResult": null
+    },
+    "gemini-3.5-flash-lite": {
+      "lastCall": "2027-01-02T12:17:00+09:00",
+      "state": "responded",
+      "responses": 2,
       "passed": 0,
       "lastResult": null
     },
