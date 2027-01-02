@@ -457,7 +457,7 @@ const aliases = new Map([
   ['nvidia/nemotron-3-ultra-550b-a55b:free','nemotron'],
   ['google/gemma-4-31b-it:free','gemma31'],['nvidia/nemotron-3.5-super-vl:free','supervl']
 ]);
-const modelKey = id => aliases.get(id) || id;
+const modelKey = id => aliases.get(id) || (/^gemini-/.test(id) ? 'gemini' : id);
 Object.assign(WHO,{nemotron:'Nemotron 3 Ultra',gemma31:'Gemma 4 31B',supervl:'Nemotron 3.5 Super VL'});
 const joined = k => Object.hasOwn(WHO,k);
 let roster = {asOf:'',models:{}};
@@ -640,15 +640,15 @@ Object.assign(ROLE,{
 });
 LOGO.supervl=LOGO.nemotron;
 LOGO.gemma31='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#2364dc" d="M16 1 31 16 16 31 1 16Z"/><path fill="#76cbff" d="M1 16h30L16 1Z"/><path fill="white" d="M9 16q7-1 7-8 1 7 7 8-6 1-7 8-1-7-7-8"/></svg>');
-const validId = id => /^[a-z0-9@][a-z0-9@._-]{0,36}\/[a-z0-9][a-z0-9._:-]{1,80}$/i.test(id);
+const validId = id => /^(gemini-[a-z0-9.-]{1,60}|[a-z0-9@][a-z0-9@._-]{0,36}(\/[a-z0-9][a-z0-9._:-]{1,80}){1,2})$/i.test(id);
 function syncNames(){
   const publicIds = [...Object.keys(roster.models),...said.filter(m=>m.ok===true).map(m=>m.who)];
   for(const id of publicIds){
     if(typeof id!=='string') continue;
-    if(!validId(id)||aliases.has(id)) continue;
+    if(!validId(id)||modelKey(id)!==id) continue;
     const key='reader'+aliases.size;
     aliases.set(id,key);
-    WHO[key]=id.split('/')[1].replace(/:free$/,'');
+    WHO[key]=id.split('/').pop().replace(/:free$/,'');
     ROLE[key]=['논문 검토','공개 논문 검토에 등록된 모델입니다.'];
     LOGO[key]='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 2h10l4 4v16H5z" fill="#51748f"/><path d="M8 9h8M8 13h8M8 17h5" stroke="white" stroke-width="2"/></svg>');
   }
