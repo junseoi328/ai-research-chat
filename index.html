@@ -872,7 +872,7 @@ $('n-brief').textContent = [].concat(D.briefing||[]).map(b=>b.date||'').sort().p
 
 // 첫 화면에는 진행 중인 주제만. 세 항목은 기록(topics.json)에 있는 값만 보인다
 const FIELDS = [['누가 겪는 문제','who'],['가설','hypothesis'],['무엇을 재나','measure']];
-function noTopic(){ const b = el('button','topic', el('h3','','새 주제 선정 대기'), el('p','note','기존 재현 연구는 실험 목록에서 확인할 수 있습니다.'), el('span','open','제외한 후보 보기 ›'));
+function noTopic(){ const b = el('button','topic', el('h3','','아직 정해진 주제 없음'), el('p','note','기존 재현 연구는 실험 목록에서 확인할 수 있습니다.'), el('span','open','제외한 후보 보기 ›'));
   b.type = 'button'; b.addEventListener('click',()=>{ $('dropped').open = true; show('past'); $('dropped').scrollIntoView() }); return b }
 $('now').append(...(going.length ? going.map(i=>{ const t = D.topics[i.name]||{};
   return el('div','topic', el('h3','',title(i.name)), pairs2(FIELDS.map(([l,k])=>[l,t[k]]))) })
@@ -894,7 +894,7 @@ const REPORT = [['오늘 한 일','done'],['결과','result'],['막힌 점','blo
 const days = [...(D.daily||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 $('daily').append(...(days.length ? days.slice(0,7).map(d=>item({title:`${d.date} 하루 보고`, sub:[].concat(d.result||d.done||[])[0]||'',
     detail:()=>[el('h3','',`${d.date} 하루 보고`), ...REPORT.flatMap(([l,k])=>[el('h4','',l), el('p','pre',[].concat(d[k]||'아직 없음').join('\n'))])]}))
-  : [el('p','note','아직 없음. 매일 연구가 끝나는 12:00까지 올라옵니다.')]));
+  : [el('p','note','아직 없음. 오늘 한 일은 맨 위에서 볼 수 있습니다.')]));
 const paper = x => item({title:x.title||'arXiv '+x.id, sub:x.why||'', detail:()=>paperDetail(x)});
 function paperDetail(x){
   const a = el('a','','arXiv '+x.id+' 열기'); a.href = 'https://arxiv.org/abs/'+x.id; a.target = '_blank'; a.rel = 'noopener';
