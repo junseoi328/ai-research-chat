@@ -1,0 +1,53 @@
+{
+  "asOf": "2027-01-02T09:30:22.449031+09:00",
+  "models": {
+    "openai/gpt-oss-120b": {
+      "lastCall": "2027-01-02T09:30:00+09:00",
+      "state": "responded",
+      "responses": 36,
+      "passed": 14
+    },
+    "openai/gpt-oss-20b": {
+      "lastCall": "2027-01-02T09:30:00+09:00",
+      "state": "responded",
+      "responses": 40,
+      "passed": 12
+    },
+    "qwen/qwen3.8-27b": {
+      "lastCall": "2027-01-02T09:30:00+09:00",
+      "state": "responded",
+      "responses": 36,
+      "passed": 10
+    },
+    "z-ai/glm-5.3:free": {
+      "lastCall": "2027-01-02T08:30:00+09:00",
+      "state": "failed",
+      "responses": 0,
+      "passed": 0
+    },
+    "nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "lastCall": "2027-01-02T05:30:00+09:00",
+      "state": "failed",
+      "responses": 1,
+      "passed": 0
+    },
+    "google/gemma-4-31b-it:free": {
+      "lastCall": "2027-01-02T09:30:00+09:00",
+      "state": "failed",
+      "responses": 0,
+      "passed": 0
+    },
+    "nvidia/nemotron-3.5-super-vl:free": {
+      "lastCall": null,
+      "state": "waiting",
+      "responses": 0,
+      "passed": 0
+    },
+    "gemini-3.8-flash": {
+      "lastCall": "2027-01-02T02:00:00+09:00",
+      "state": "failed",
+      "responses": 1,
+      "passed": 0
+    }
+  }
+}
